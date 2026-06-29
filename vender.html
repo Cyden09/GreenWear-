@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vender — GreenWear</title>
+<link rel="icon" href="assets/logo-greenwear-seal.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="sell">
+<header id="gw-nav"></header>
+<main>
+  <div style="background:var(--surface-page);padding:48px 24px 80px;display:flex;justify-content:center;position:relative;overflow:hidden">
+    <span class="deco-leaf" style="top:30px;left:40px;color:var(--green-100);transform:rotate(-16deg)"><svg width="120" height="120" viewBox="0 0 64 64" fill="var(--green-50)"><path d="M32 3 C 13 17,9 45,32 61 C 55 45,51 17,32 3 Z" stroke="var(--green-200)" stroke-width="1.5"/></svg></span>
+    <div id="sell-root" style="width:min(680px,100%);position:relative;z-index:1"></div>
+  </div>
+</main>
+<footer id="gw-footer"></footer>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function(){
+  var I=GW.icon, esc=GW.esc, root=document.getElementById('sell-root');
+  function render(){
+    var u=GW.user();
+    if(!u){ root.innerHTML='<div class="form-card" style="text-align:center"><h1 style="font-size:28px">Inicia sesión para vender</h1><p style="color:var(--text-muted);margin:12px 0 22px">Necesitas una cuenta para publicar tus prendas en GreenWear.</p><a class="btn btn-primary btn-lg" href="login.html">Ingresar</a></div>'; return; }
+    if(!GW.isAdmin() && !GW.canSell()){
+      root.innerHTML='<div class="form-card" style="text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:var(--gold-50);color:var(--gold-500);display:flex;align-items:center;justify-content:center;margin:0 auto 18px">'+I('lock',32)+'</div>'+
+        '<h1 style="font-size:26px">Primero adquiere un plan Premium</h1>'+
+        '<p style="color:var(--text-muted);line-height:1.6;margin:12px 0 24px">Para publicar y vender tus prendas necesitas un plan <b>Premium</b> (GreenWear Starter o Plus). Luego podrás impulsar tus productos para que aparezcan primero.</p>'+
+        '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary" href="premium.html">Ver planes Premium</a></div></div>';
+      return;
+    }
+    formView();
+  }
+  function formView(){
+    var adm=GW.isAdmin(), u=GW.user();
+    root.innerHTML='<div class="form-card"><h1 style="font-size:32px">Publicar producto</h1><p style="color:var(--text-muted);margin:8px 0 20px">Completa la información de tu prenda para publicarla en GreenWear</p>'+
+      '<div class="banner '+(adm?'banner-gold':'banner-ok')+'" style="margin-bottom:24px">'+(adm?I('lock',18)+'Modo administradora: publicas sin necesidad de comprar un plan.':I('check',18)+'Plan Premium activo ✓ Ya puedes publicar tus prendas.')+'</div>'+
+      '<div class="label" style="margin-bottom:10px">Foto del producto <span style="color:var(--text-muted);font-weight:400">(sube un archivo o pega una URL)</span></div>'+
+      '<div style="display:flex;gap:16px;align-items:flex-start"><div id="prev" style="width:110px;height:110px;flex:none;border-radius:var(--radius-md);overflow:hidden;border:2px dashed var(--border-default);background:var(--sage-50);display:flex;align-items:center;justify-content:center;color:var(--grey-500);font-size:12px;flex-direction:column;gap:4px">'+I('upload',24)+'<span>Vista previa</span></div>'+
+        '<div style="flex:1;display:flex;flex-direction:column;gap:12px"><label class="btn btn-secondary" style="border-color:var(--green-500);color:var(--green-700);background:var(--green-50)">'+I('upload',18)+'Subir imagen desde tu dispositivo<input type="file" accept="image/*" id="f-file" style="display:none"></label>'+
+        '<input class="input" id="f-img" placeholder="Pega la URL de una imagen (https://…)"></div></div>'+
+      '<div style="margin-top:22px" class="field"><span class="label">Nombre del producto *</span><input class="input" id="f-name" placeholder="Ej: Camisa de algodón azul"></div>'+
+      '<div style="margin-top:18px" class="field"><span class="label">Descripción</span><textarea class="textarea" id="f-desc" placeholder="Describe las características de tu prenda…"></textarea></div>'+
+      '<div class="grid3" style="margin-top:18px"><div class="field"><span class="label">Talla / Medida</span><select class="select" id="f-size">'+opt(GW.D.sizes)+'</select></div><div class="field"><span class="label">Color</span><input class="input" id="f-color" placeholder="Ej: Azul marino"></div><div class="field"><span class="label">Material</span><input class="input" id="f-mat" placeholder="Ej: Algodón 100%"></div></div>'+
+      '<div class="grid2" style="margin-top:18px"><div class="field"><span class="label">Categoría</span><select class="select" id="f-cat">'+opt(GW.D.categories)+'</select></div><div class="field"><span class="label">Estado del producto</span><select class="select" id="f-cond">'+opt(GW.D.conditions)+'</select></div></div>'+
+      '<div style="margin-top:18px;max-width:280px" class="field"><span class="label">Precio (S/) *</span><input class="input" type="number" id="f-price" placeholder="0.00"></div>'+
+      '<div class="note-box" style="margin-top:22px">Publicado por <b>'+esc(u.name)+'</b>. Al publicar, aceptas nuestros términos. Asegúrate de que la información sea precisa y las fotos representen el producto.</div>'+
+      '<button class="btn btn-primary btn-block btn-lg" style="margin-top:20px" id="f-go">Publicar ahora</button></div>';
+    var img='';
+    document.getElementById('f-file').onchange=function(e){ var file=e.target.files&&e.target.files[0]; if(!file) return; var r=new FileReader(); r.onload=function(){ img=r.result; setPrev(img); }; r.readAsDataURL(file); };
+    document.getElementById('f-img').oninput=function(e){ img=e.target.value; setPrev(img); };
+    function setPrev(src){ document.getElementById('prev').innerHTML = src?'<img src="'+esc(src)+'" style="width:100%;height:100%;object-fit:cover">':I('upload',24)+'<span>Vista previa</span>'; }
+    document.getElementById('f-go').onclick=function(){
+      var name=v('f-name'), price=Number(v('f-price'))||0;
+      if(!name){ GW.flash('Ingresa el nombre del producto.'); return; }
+      GW.addProduct({ name:name, desc:v('f-desc'), price:price, size:v('f-size'), color:v('f-color'), material:v('f-mat'), category:v('f-cat')||'Tops', condition:v('f-cond')||'Buen estado', image:img });
+      success(name);
+    };
+    function v(id){ return document.getElementById(id).value; }
+  }
+  function opt(arr){ return arr.map(function(o){ return '<option>'+o+'</option>'; }).join(''); }
+  function success(name){
+    root.innerHTML='<div class="form-card" style="text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:var(--green-100);color:var(--green-600);display:flex;align-items:center;justify-content:center;margin:0 auto 18px">'+I('check',34)+'</div>'+
+      '<h2 style="font-size:26px">¡Producto publicado!</h2><p style="color:var(--text-muted);line-height:1.6;margin:10px 0 24px">Tu prenda «'+esc(name)+'» ya está visible en el catálogo. La ganancia de la venta es para ti.</p>'+
+      '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary" href="explorar.html">Ver en el catálogo</a><button class="btn btn-secondary" id="again">Publicar otra</button></div></div>';
+    document.getElementById('again').onclick=formView;
+  }
+  render();
+})();
+</script>
+</body>
+</html>

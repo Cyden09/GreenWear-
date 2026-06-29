@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ingresar — GreenWear</title>
+<link rel="icon" href="assets/logo-greenwear-seal.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="login">
+<main>
+  <div class="auth-page">
+    <a class="auth-back" href="index.html">← Volver al inicio</a>
+    <div class="auth-card" id="auth"></div>
+  </div>
+</main>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function(){
+  var I=GW.icon, mode='login';
+  function gG(s){ s=s||18; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v8.7h11.8c-.5 2.8-2 5.1-4.4 6.7v5.6h7.1C42.7 36.5 45 30.8 45 24z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.6c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.7-3.9-12.4-9.1H4.3v5.8C7.9 41.1 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.6 27.9c-.4-1.3-.7-2.6-.7-4s.3-2.7.7-4v-5.8H4.3C2.8 17 2 20.4 2 24s.8 7 2.3 9.9z"/><path fill="#EA4335" d="M24 10.8c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.2 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.8C13.3 14.7 18.2 10.8 24 10.8z"/></svg>'; }
+  function done(){ location.href='index.html'; }
+  function render(){
+    var login = mode==='login';
+    document.getElementById('auth').innerHTML =
+      '<div style="text-align:center;margin-bottom:22px"><img src="assets/logo-greenwear-seal.png" alt="GreenWear" style="height:54px;margin:0 auto 12px"><h1 style="font-size:24px">'+(login?'Bienvenido de nuevo':'Crea tu cuenta')+'</h1><p style="font-size:14px;color:var(--text-muted);margin-top:6px">'+(login?'Inicia sesión para comprar, vender y más':'Únete a la comunidad de moda sostenible')+'</p></div>'+
+      '<div id="err"></div>'+
+      '<form id="f" style="display:flex;flex-direction:column;gap:14px">'+
+        (login?'':'<div class="field"><span class="label">Nombre completo</span><input class="input" id="a-name" placeholder="Tu nombre"></div>')+
+        '<div class="field"><span class="label">Correo</span><input class="input" id="a-email" type="email" placeholder="tu@email.com"></div>'+
+        '<div class="field"><span class="label">Contraseña</span><input class="input" id="a-pwd" type="password" placeholder="••••••••"></div>'+
+        (login?'':'<div class="field"><span class="label">WhatsApp</span><input class="input" id="a-wa" type="tel" placeholder="Ej: 987 654 321"><span class="hint">Tus compradores te contactarán por este número.</span></div>')+
+        '<button class="btn btn-primary btn-block btn-lg" type="submit">'+(login?'Ingresar':'Registrarme')+'</button>'+
+      '</form>'+
+      '<div class="divider">o continúa con</div>'+
+      '<button class="btn btn-secondary btn-block" id="g-btn">'+gG(18)+'Google</button>'+
+      '<p style="text-align:center;font-size:14px;color:var(--text-muted);margin-top:18px">'+(login?'¿No tienes cuenta? ':'¿Ya tienes cuenta? ')+'<button class="link-btn" id="swap" style="color:var(--green-600)">'+(login?'Regístrate':'Inicia sesión')+'</button></p>';
+    document.getElementById('swap').onclick=function(){ mode=login?'register':'login'; render(); };
+    document.getElementById('g-btn').onclick=function(){ GW.openGooglePicker(function(acct){ var r=GW.loginWithGoogle(acct); if(r&&r.admin) return; done(); }); };
+    document.getElementById('f').onsubmit=function(e){ e.preventDefault();
+      var res;
+      if(login) res=GW.login(val('a-email'),val('a-pwd'));
+      else res=GW.register(val('a-name'),val('a-email'),val('a-pwd'),val('a-wa'));
+      if(res&&res.error){ document.getElementById('err').innerHTML='<div class="err" style="margin-bottom:14px">'+GW.esc(res.error)+'</div>'; }
+      else done();
+    };
+    function val(id){ var el=document.getElementById(id); return el?el.value.trim():''; }
+  }
+  render();
+})();
+</script>
+</body>
+</html>

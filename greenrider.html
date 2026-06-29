@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GreenRider — GreenWear</title>
+<link rel="icon" href="assets/logo-greenwear-seal.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="greenrider">
+<header id="gw-nav"></header>
+<main>
+  <section class="section">
+    <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <span class="badge badge-cond" style="display:inline-flex;align-items:center;gap:8px"><span style="display:inline-flex;width:24px;height:24px;border-radius:50%;background:#fff;align-items:center;justify-content:center" id="kic"></span>GreenRider</span>
+      <h1 class="h2" style="font-size:40px">Entregas ecológicas, puerta a puerta</h1>
+      <p style="font-size:16px;color:var(--text-muted);max-width:600px;line-height:1.6">Repartidores en bicicleta y empaques reciclados. Calcula tu envío según la distancia y solicítalo en segundos.</p>
+    </div>
+    <div style="max-width:900px;margin:44px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start" id="gr-grid">
+      <div class="card">
+        <div class="field"><span class="label"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green-500);margin-right:6px"></span>Ubicación de recojo</span><input class="input" id="from" list="locs" placeholder="Ej: Miraflores"></div>
+        <div style="height:24px;margin:8px 0 8px 5px;border-left:2px dashed var(--border-default);width:0"></div>
+        <div class="field"><span class="label"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);margin-right:6px"></span>Ubicación de entrega</span><input class="input" id="to" list="locs" placeholder="Ej: San Borja"></div>
+        <datalist id="locs"></datalist>
+        <div id="err"></div>
+        <div style="display:flex;gap:12px;margin-top:14px"><button class="btn btn-secondary btn-block" id="calc">Calcular precio</button><button class="btn btn-primary btn-block" id="req">Solicitar envío</button></div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-top:12px;text-align:center" id="hintp"></p>
+      </div>
+      <div class="card" id="result" style="background:linear-gradient(175deg,#f3fbf6,#fff 70%)"></div>
+    </div>
+  </section>
+</main>
+<footer id="gw-footer"></footer>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function(){
+  var I=GW.icon, esc=GW.esc, P=GW.D.riderPricing;
+  document.getElementById('kic').innerHTML=I('bike',16);
+  document.getElementById('hintp').innerHTML='El precio depende de la distancia: S/ '+P.base.toFixed(2)+' base + S/ '+P.perKm.toFixed(2)+' por km.';
+  document.getElementById('locs').innerHTML=GW.D.riderLocations.map(function(l){ return '<option value="'+l.name+'">'; }).join('');
+  var quote=null;
+  function hav(a,b){ var R=6371,tr=function(d){return d*Math.PI/180;}; var dLat=tr(b.lat-a.lat),dLng=tr(b.lng-a.lng); var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(tr(a.lat))*Math.cos(tr(b.lat))*Math.sin(dLng/2)*Math.sin(dLng/2); return 2*R*Math.asin(Math.sqrt(s)); }
+  function calc(){
+    document.getElementById('err').innerHTML='';
+    var from=document.getElementById('from').value.trim(), to=document.getElementById('to').value.trim();
+    var a=GW.D.riderLocations.find(function(l){return l.name.toLowerCase()===from.toLowerCase();});
+    var b=GW.D.riderLocations.find(function(l){return l.name.toLowerCase()===to.toLowerCase();});
+    if(!a||!b){ err('Selecciona ubicaciones válidas de la lista (distritos de Lima).'); quote=null; return; }
+    if(a.name===b.name){ err('El recojo y la entrega no pueden ser el mismo distrito.'); quote=null; return; }
+    var km=Math.max(1,hav(a,b)); var price=Math.max(P.min,P.base+km*P.perKm);
+    quote={from:from,to:to,km:km,price:price}; showQuote();
+  }
+  function err(m){ document.getElementById('err').innerHTML='<div class="err" style="margin-top:6px">'+m+'</div>'; }
+  function showQuote(){
+    var r=document.getElementById('result');
+    r.innerHTML='<div style="background:#fff;border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink-900)"><span style="width:10px;height:10px;border-radius:50%;background:var(--green-500)"></span>'+esc(quote.from)+'</span>'+I('arrowRight',18)+'<span style="display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink-900)"><span style="width:10px;height:10px;border-radius:50%;background:var(--danger)"></span>'+esc(quote.to)+'</span></div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px"><div style="background:#fff;border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:12px 14px"><div style="font-size:12px;color:var(--text-muted)">Distancia aprox.</div><div style="font-size:19px;font-weight:700">'+quote.km.toFixed(1)+' km</div></div><div style="background:#fff;border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:12px 14px"><div style="font-size:12px;color:var(--text-muted)">Tiempo estimado</div><div style="font-size:19px;font-weight:700">'+Math.max(15,Math.round(quote.km*6))+' min</div></div></div>'+
+      '<div style="display:flex;align-items:baseline;justify-content:space-between;background:var(--green-50);border-radius:var(--radius-md);padding:14px 18px;margin-bottom:12px"><span style="font-weight:600;color:var(--green-700)">Precio del envío</span><span class="price" style="font-size:30px">'+GW.money(quote.price)+'</span></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--green-700);font-weight:500;margin-bottom:16px;justify-content:center">'+I('leaf',15)+'Entrega en bici · 0 g de CO₂ emitidos</div>'+
+      '<button class="btn btn-primary btn-block btn-lg" id="req2">'+I('bike',18)+'Solicitar este envío</button>'+(GW.user()?'':'<p style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:10px">Inicia sesión para confirmar tu solicitud.</p>');
+    document.getElementById('req2').onclick=request;
+  }
+  function request(){ if(!quote){ calc(); return; } if(!GW.user()){ GW.flash('Inicia sesión para solicitar tu envío.'); setTimeout(function(){location.href='login.html';},700); return; } track(); }
+  function track(){
+    var r=document.getElementById('result'); var steps=[['pkg','Recojo',quote.from],['bike','En camino','GreenRider pedaleando 🌱'],['mapPin','Entregado',quote.to]];
+    var step=0;
+    function draw(){
+      r.innerHTML='<h3 style="font-size:19px">Seguimiento de tu envío</h3><p style="font-size:14px;color:var(--text-muted);margin:0 0 8px">'+esc(quote.from)+' → '+esc(quote.to)+' · '+GW.money(quote.price)+'</p>'+
+        steps.map(function(s,i){ var on=i<=step; return '<div style="display:flex;align-items:center;gap:14px;padding:10px 0"><div style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;'+(on?'background:var(--green-500);color:#fff;box-shadow:var(--shadow-green)':'background:var(--grey-100);color:var(--grey-400)')+'">'+I(s[0],18)+'</div><div style="flex:1"><div style="font-weight:700;'+(on?'color:var(--green-700)':'color:var(--ink-900)')+'">'+s[1]+'</div><div style="font-size:13px;color:var(--text-muted)">'+esc(s[2])+'</div></div>'+(on?'<span style="color:var(--green-600)">'+I('check',16)+'</span>':'')+'</div>'; }).join('')+
+        (step>=2?'<div style="display:flex;align-items:center;gap:8px;background:var(--green-50);color:var(--green-700);border-radius:var(--radius-md);padding:12px 14px;font-size:14px;font-weight:600;margin:6px 0 8px">'+I('check',18)+'¡Entregado! Gracias por elegir moda con menos huella.</div>':'<p style="font-size:13px;color:var(--text-muted);text-align:center;margin:4px 0 8px">Tu GreenRider está en movimiento…</p>')+
+        '<div id="chat"></div><button class="btn btn-secondary btn-block" id="again" style="margin-top:12px">Hacer otra cotización</button>';
+      document.getElementById('again').onclick=function(){ quote=null; document.getElementById('result').innerHTML=''; document.getElementById('result').appendChild(emptyState()); };
+      chat();
+    }
+    draw();
+    setTimeout(function(){ step=1; draw(); },1400);
+    setTimeout(function(){ step=2; draw(); },3200);
+  }
+  var msgs=[];
+  function chat(){
+    var c=document.getElementById('chat'); if(!c) return;
+    c.innerHTML='<div style="border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:hidden;background:#fff;margin-top:14px"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--green-50);border-bottom:1px solid var(--border-soft)"><span style="width:32px;height:32px;border-radius:50%;background:var(--green-500);color:#fff;display:flex;align-items:center;justify-content:center">'+I('bike',16)+'</span><div><div style="font-size:14px;font-weight:700">Tu GreenRider</div><div style="font-size:11.5px;color:var(--green-600);font-weight:600">En línea</div></div></div><div id="cbody" style="height:150px;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--sage-50)"></div><form id="cform" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border-soft)"><input id="ctext" placeholder="Escribe un mensaje…" style="flex:1;height:40px;border-radius:var(--radius-pill);border:1.5px solid var(--border-default);padding:0 14px;font-family:var(--font-sans);outline:none"><button type="submit" class="icon-btn" style="border:none;background:var(--green-500);color:#fff">'+I('send',17)+'</button></form></div>';
+    renderMsgs();
+    document.getElementById('cform').onsubmit=function(e){ e.preventDefault(); var t=document.getElementById('ctext').value.trim(); if(!t) return; msgs.push({me:true,t:t}); document.getElementById('ctext').value=''; renderMsgs(); var rep=['¡Claro! Llego en unos minutos. 🚲','Sin problema, te aviso al llegar.','¡Perfecto! Voy en camino. 🌿','Entendido, gracias por avisar.']; setTimeout(function(){ msgs.push({me:false,t:rep[Math.floor(Math.random()*rep.length)]}); renderMsgs(); },1100); };
+  }
+  function renderMsgs(){
+    var b=document.getElementById('cbody'); if(!b) return;
+    b.innerHTML = (msgs.length?'':'<div style="font-size:13px;color:var(--text-muted);text-align:center;margin:auto">Conectando con tu repartidor…</div>') + msgs.map(function(m){ return '<div style="max-width:82%;padding:8px 12px;border-radius:14px;font-size:13.5px;line-height:1.4;'+(m.me?'background:var(--green-500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px':'background:#fff;color:var(--ink-900);align-self:flex-start;border-bottom-left-radius:4px;box-shadow:var(--shadow-xs)')+'">'+esc(m.t)+'</div>'; }).join('');
+    b.scrollTop=b.scrollHeight;
+  }
+  function emptyState(){ var d=document.createElement('div'); d.style.cssText='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:20px 0;min-height:260px'; d.innerHTML='<span style="width:80px;height:80px;border-radius:50%;background:var(--green-100);color:var(--green-500);display:flex;align-items:center;justify-content:center;margin-bottom:6px">'+I('bike',40)+'</span><p style="font-size:17px;font-weight:700;color:var(--ink-900);margin:0">Tu cotización aparecerá aquí</p><p style="font-size:14px;color:var(--text-muted);margin:0;max-width:240px">Elige recojo y entrega, luego pulsa «Calcular precio».</p>'; return d; }
+  document.getElementById('result').appendChild(emptyState());
+  document.getElementById('calc').onclick=calc;
+  document.getElementById('req').onclick=request;
+})();
+</script>
+</body>
+</html>

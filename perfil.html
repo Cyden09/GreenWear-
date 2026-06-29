@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Perfil — GreenWear</title>
+<link rel="icon" href="assets/logo-greenwear-seal.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="profile">
+<header id="gw-nav"></header>
+<main><div class="section" style="padding-top:36px" id="root"></div></main>
+<footer id="gw-footer"></footer>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function(){
+  var I=GW.icon, esc=GW.esc, money=GW.money;
+  var SC={'Disponible':'#16A34A','Vendido':'#16A34A','Pagado':'#16A34A','Contactado':'#3B82F6','Pendiente':'#E0A82E','Eliminado':'#E5484D','Activo':'#16A34A','Próximo a vencer':'#E0A82E','Vencido':'#E5484D'};
+  function dot(s){ return '<span><span class="sdot" style="background:'+(SC[s]||'#8A8597')+'"></span>'+esc(s)+'</span>'; }
+  var tab='info', editing=false;
+
+  function render(){
+    var u=GW.user();
+    if(!u){ document.getElementById('root').innerHTML='<div class="card" style="text-align:center;max-width:480px;margin:0 auto"><h1 style="font-size:26px">Inicia sesión</h1><p style="color:var(--text-muted);margin:12px 0 22px">Necesitas una cuenta para ver tu perfil.</p><a class="btn btn-primary btn-lg" href="login.html">Ingresar</a></div>'; return; }
+    var prem=GW.premiumActive(), boost=GW.boostActive();
+    var accType= prem? (u.tier==='plus'?'Premium Plus':'Premium Starter') : 'Gratuita';
+    var initials=(u.name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
+    var chips='<span class="chip '+(prem?'chip-prem':'')+'" style="'+(prem?'':'background:rgba(255,255,255,.7);color:var(--ink-700)')+'">'+esc(accType)+'</span>';
+    if(boost) chips+='<span class="chip chip-boost">⚡ Impulso · '+GW.boostDays()+'d</span>';
+    if(u.provider==='google') chips+='<span class="chip" style="background:rgba(255,255,255,.7);color:var(--ink-700)">Cuenta Google</span>';
+    var mine=GW.products().filter(function(p){return p.ownerEmail===u.email;});
+    var mineTrash=GW.trash().filter(function(p){return p.ownerEmail===u.email;});
+    var myBuys=GW.sales().filter(function(s){return s.buyer===u.name;});
+    var head='<div class="prof-head"><div class="prof-head-in"><div class="prof-av'+(prem?' prem':'')+'" style="'+(prem?'box-shadow:0 0 0 4px var(--gold-400),var(--shadow-md)':'')+'">'+esc(initials)+(prem?'<span class="crown" style="position:absolute;bottom:-2px;right:-2px;width:28px;height:28px;border-radius:50%;background:var(--gold-400);color:#fff;display:flex;align-items:center;justify-content:center;border:3px solid #fff">'+I('spark',14)+'</span>':'')+'</div><div><h1 style="font-size:30px">'+esc(u.name)+'</h1><p style="font-size:15px;color:var(--ink-700);margin:4px 0 10px">'+esc(u.email)+'</p><div class="acct-chips">'+chips+'</div></div></div></div>';
+    var tabs='<div class="tabs">'+[['info','Información'],['products','Mis productos ('+(mine.length+mineTrash.length)+')'],['buys','Mis compras ('+myBuys.length+')']].map(function(t){ return '<button class="tab'+(tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    var body = tab==='info'? infoView(u,prem,boost,accType) : tab==='products'? prodView(u,mine,mineTrash) : buysView(u,myBuys);
+    document.getElementById('root').innerHTML=head+tabs+body;
+    document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick=function(){ tab=b.getAttribute('data-tab'); editing=false; render(); }; });
+    wire(u);
+  }
+
+  function infoView(u,prem,boost,accType){
+    var pStatus = !u.tier? 'Sin plan' : (GW.premiumDays()<=0?'Vencido':(GW.premiumDays()<=7?'Próximo a vencer':'Activo'));
+    function f(l,v){ return '<div class="info-f"><span class="l">'+l+'</span><span class="v">'+v+'</span></div>'; }
+    var waField = editing? '<div class="info-f"><span class="l">WhatsApp</span><input class="input" id="p-wa" value="'+esc(u.whatsapp||'')+'" style="height:42px"></div>' : f('WhatsApp', esc(u.whatsapp||'No registrado'));
+    var head='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap"><h3 style="font-size:18px">Información personal</h3>'+(editing?'<div style="display:flex;gap:8px"><button class="btn btn-secondary" id="p-cancel">Cancelar</button><button class="btn btn-primary" id="p-save">Guardar</button></div>':'<button class="btn btn-secondary" id="p-edit">'+I('edit',16)+'Editar</button>')+'</div>';
+    var grid='<div class="info-grid">'+f('Nombre completo',esc(u.name))+f('Correo electrónico',esc(u.email))+waField+f('Fecha de registro',esc(u.createdAt||'—'))+f('Tipo de cuenta',esc(accType))+f('Estado Premium',u.tier?dot(pStatus):'Sin plan')+'</div>';
+    var planRow='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px"><div class="plan-box" style="background:var(--gold-50)"><span style="width:40px;height:40px;border-radius:50%;background:#fff;color:var(--gold-500);display:flex;align-items:center;justify-content:center;flex:none">'+I('spark',18)+'</span><div style="flex:1"><div style="font-weight:700;color:var(--ink-900)">Plan Premium</div><div style="font-size:13px;color:var(--ink-700);margin-top:2px">'+(u.tier?(u.tier==='plus'?'GreenWear Plus':'GreenWear Starter')+' · '+dot(pStatus)+(GW.premiumDays()>0?' · vence en '+GW.premiumDays()+' días':''):'No tienes un plan Premium activo.')+'</div></div>'+(prem?'':'<a class="btn btn-secondary btn-sm" href="premium.html">Ver planes</a>')+'</div>'+
+      '<div class="plan-box" style="background:var(--purple-soft)"><span style="width:40px;height:40px;border-radius:50%;background:#fff;color:#6b4d8a;display:flex;align-items:center;justify-content:center;flex:none">'+I('rocket',18)+'</span><div style="flex:1"><div style="font-weight:700;color:var(--ink-900)">Plan Impulsar</div><div style="font-size:13px;color:var(--ink-700);margin-top:2px">'+(boost?(u.boostPlan||'Impulso')+' · '+dot('Activo')+' · vence en '+GW.boostDays()+' días':'No tienes un impulso activo.')+'</div></div>'+(boost?'':'<a class="btn btn-secondary btn-sm" href="impulsar.html">Impulsar</a>')+'</div></div>';
+    return '<div class="card">'+head+grid+planRow+'</div>';
+  }
+
+  function prodView(u,mine,mineTrash){
+    var all=mine.map(function(p){return Object.assign({_status:p.sold?'Vendido':'Disponible'},p);}).concat(mineTrash.map(function(p){return Object.assign({_status:'Eliminado',_del:true},p);}));
+    if(!all.length) return '<div class="card"><h3 style="font-size:18px;margin-bottom:6px">Mis productos publicados</h3><div class="empty">'+I('pkg',36)+'<p>Aún no has publicado productos.</p><a class="btn btn-primary" href="vender.html">Publicar un producto</a></div></div>';
+    var rows=all.map(function(p){ var boostOn=p.boosted&&(!p.boostExpires||new Date(p.boostExpires).getTime()>Date.now());
+      return '<div style="display:flex;align-items:center;gap:14px;border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:12px 14px"><div style="width:60px;height:60px;border-radius:var(--radius-md);overflow:hidden;flex:none;background:var(--placeholder)">'+(p.image?'<img src="'+esc(p.image)+'" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
+        '<div style="flex:1;min-width:0"><div style="font-weight:700;color:var(--ink-900);display:flex;align-items:center;gap:8px">'+esc(p.name)+(boostOn?'<span class="chip" style="background:linear-gradient(135deg,#f9c31f,#e0a82e);color:#fff">⚡ Impulsado</span>':'')+'</div><div style="font-size:13px;color:var(--text-muted)">'+money(p.price)+' · Publicado '+esc(p.publishedAt||'—')+' · '+(p.visits||0)+' visitas</div><div style="font-size:13px;margin-top:2px">'+dot(p._status)+'</div></div>'+
+        (p._del?'':'<div style="display:flex;gap:8px;flex:none">'+(!boostOn?'<button class="btn btn-sm" style="background:var(--gold-50);color:var(--gold-500);border:none" data-bo="'+p.id+'" title="Impulsar este producto">⚡ Impulsar</button>':'')+'<button class="icon-btn" data-ed="'+p.id+'" style="width:38px;height:38px" title="Editar">'+I('edit',16)+'</button><button class="icon-btn" data-dl="'+p.id+'" style="width:38px;height:38px;color:var(--danger);border-color:rgba(229,72,77,.4)" title="Eliminar">'+I('trash',16)+'</button></div>')+'</div>';
+    }).join('');
+    return '<div class="card"><h3 style="font-size:18px;margin-bottom:14px">Mis productos publicados</h3><div style="display:flex;flex-direction:column;gap:12px">'+rows+'</div></div>';
+  }
+
+  function buysView(u,buys){
+    function tbl(title,accent,cols,rows,empty){ return '<div class="card" style="margin-bottom:18px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span class="sdot" style="width:10px;height:10px;background:'+accent+'"></span><h3 style="font-size:18px">'+title+'</h3><span class="chip" style="background:var(--grey-100);color:var(--text-muted)">'+rows.length+'</span></div><div class="tbl-scroll"><table class="tbl"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i===0?' style="font-weight:600;color:var(--ink-900)"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join(''):'<tr><td colspan="'+cols.length+'" style="text-align:center;padding:28px;color:var(--text-muted)">'+empty+'</td></tr>')+'</tbody></table></div></div>'; }
+    var of=buys.filter(function(s){return s.type==='producto';}).map(function(s){return [esc(s.item),s.date,money(s.amount),dot(s.status)];});
+    var us=buys.filter(function(s){return s.type==='usuario';}).map(function(s){return [esc(s.item),esc(s.seller),s.date,dot(s.status)];});
+    var pl=buys.filter(function(s){return s.type==='premium'||s.type==='impulsar';}).map(function(s){return [esc((s.planKind||'')+' · '+s.item),s.date,s.expiresAt||'—',dot(s.status)];});
+    return tbl('Productos GreenWear','var(--green-500)',['Producto','Fecha','Precio','Estado'],of,'Aún no has comprado productos de GreenWear.')+
+      tbl('Productos de otros usuarios','#1a8a4a',['Producto','Vendedor','Fecha','Estado'],us,'Aún no has contactado a otros vendedores.')+
+      tbl('Planes adquiridos','var(--gold-500)',['Tipo de plan','Compra','Vencimiento','Estado'],pl,'Aún no has adquirido planes.');
+  }
+
+  function wire(u){
+    var e=document.getElementById('p-edit'); if(e) e.onclick=function(){ editing=true; render(); };
+    var c=document.getElementById('p-cancel'); if(c) c.onclick=function(){ editing=false; render(); };
+    var s=document.getElementById('p-save'); if(s) s.onclick=function(){ GW.updateProfile({whatsapp:(document.getElementById('p-wa').value||'').trim()}); editing=false; render(); };
+    document.querySelectorAll('[data-dl]').forEach(function(b){ b.onclick=function(){ var p=GW.products().find(function(x){return x.id===b.getAttribute('data-dl');}); GW.confirmDelete(p,function(){ GW.deleteProduct(p); render(); }); }; });
+    document.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick=function(){ location.href='explorar.html'; }; });
+    document.querySelectorAll('[data-bo]').forEach(function(b){ b.onclick=function(){ GW.boostProduct(b.getAttribute('data-bo')); }; });
+  }
+  window.addEventListener('gw:change', function(){ /* keep view */ });
+  render();
+})();
+</script>
+</body>
+</html>
